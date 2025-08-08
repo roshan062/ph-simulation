@@ -1,56 +1,157 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pH Scale Simulation</title>
-    <link rel="stylesheet" href="/css/styles.css" />
+    <meta charset="utf-8" />
+    <title>pH Scale — Interactive Simulation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
-    <div class="container">
-      <header>
-        <h1>pH Scale Simulation</h1>
-      </header>
-
-      <div class="simulation-container">
-        <!-- Liquid Selection -->
-        <section class="substance-selection">
-          <label for="substance">Select Substance:</label>
-          <select id="substance" name="substance">
-            <option value="water">Water</option>
-            <option value="vinegar">Vinegar</option>
-            <option value="lemon-juice">Lemon Juice</option>
-            <option value="soap">Soap</option>
-          </select>
-        </section>
-
-        <!-- pH Scale -->
-        <section class="ph-meter">
-          <div id="ph-scale">
-            <!-- Numbers for the pH Scale -->
-            <div class="ph-numbers">
-              <span>0</span>
-              <span>2</span>
-              <span>4</span>
-              <span>6</span>
-              <span>8</span>
-              <span>10</span>
-              <span>12</span>
-              <span>14</span>
-            </div>
-            <!-- pH level Indicator -->
-            <div id="ph-level-indicator"></div>
-            <div id="ph-level">pH: 7</div>
-          </div>
-        </section>
-
-        <!-- Ion Information -->
-        <section class="ion-info">
-          <div id="ions">Ion Information: Equal amounts of H⁺ and OH⁻</div>
-        </section>
+    <header class="app-header">
+      <h1>pH Scale: Simulation</h1>
+      <div class="status">
+        <div class="readout">
+          <span class="label">pH</span>
+          <span id="phValue" class="value">7.00</span>
+        </div>
+        <div class="readout">
+          <span class="label">Volume</span>
+          <span id="volValue" class="value">0.50 L</span>
+        </div>
+        <div class="readout small">
+          <span class="label">[H₃O⁺]</span>
+          <span id="hValue" class="value mono">1.0e-7 M</span>
+        </div>
+        <div class="readout small">
+          <span class="label">[OH⁻]</span>
+          <span id="ohValue" class="value mono">1.0e-7 M</span>
+        </div>
       </div>
-    </div>
+    </header>
 
-    <script src="/js/index.js"></script>
+    <main class="layout">
+      <!-- Left: liquid selector & actions -->
+      <aside class="panel left">
+        <h2>Everyday Liquids</h2>
+        <select id="liquidSelect" class="wide">
+          <!-- populated by JS -->
+        </select>
+        <div class="hint">
+          Switching liquid resets beaker to 0.50 L of that liquid.
+        </div>
+        <div class="group">
+          <button id="resetBtn">Reset</button>
+        </div>
+
+        <h3>Add Selected Liquid</h3>
+        <div class="group">
+          <button data-add="0.01" class="add-sel">+ 10 mL</button>
+          <button data-add="0.10" class="add-sel">+ 100 mL</button>
+        </div>
+
+        <h3>Dilute with Water</h3>
+        <div class="group">
+          <button data-water="0.01" class="add-water">+ 10 mL H₂O</button>
+          <button data-water="0.10" class="add-water">+ 100 mL H₂O</button>
+        </div>
+
+        <div class="note">
+          Capacity: 1.00 L. Additions beyond capacity are clamped.
+        </div>
+      </aside>
+
+      <!-- Center: beaker stage -->
+      <section class="stage">
+        <div id="beaker" class="beaker">
+          <!-- SVG beaker outline -->
+          <svg viewBox="0 0 300 380" class="beaker-svg" aria-hidden="true">
+            <!-- glass -->
+            <path
+              d="M50,20 h200 a10,10 0 0 1 10,10 v20 a20,20 0 0 1 -5,13 l-25,30 v220 a30,30 0 0 1 -30,30 h-100 a30,30 0 0 1 -30,-30 v-220 l-25,-30 a20,20 0 0 1 -5,-13 v-20 a10,10 0 0 1 10,-10 z"
+              class="glass"
+            />
+            <!-- ticks -->
+            <g class="ticks">
+              <!-- JS positions tick labels; here just lines -->
+              <line x1="240" y1="320" x2="260" y2="320" />
+              <line x1="240" y1="280" x2="260" y2="280" />
+              <line x1="240" y1="240" x2="260" y2="240" />
+              <line x1="240" y1="200" x2="260" y2="200" />
+              <line x1="240" y1="160" x2="260" y2="160" />
+              <line x1="240" y1="120" x2="260" y2="120" />
+              <line x1="240" y1="80" x2="260" y2="80" />
+            </g>
+          </svg>
+
+          <!-- liquid fill (DOM box we resize) -->
+          <div id="liquidFill" class="liquid">
+            <div id="liquidColor"></div>
+          </div>
+
+          <!-- draggable tools -->
+          <div id="probe" class="tool probe" draggable="false">
+            <div class="probe-head"></div>
+            <div class="probe-stem"></div>
+            <div class="probe-wire"></div>
+            <div class="probe-screen mono">
+              <span id="probeReadout">—</span>
+            </div>
+          </div>
+
+          <div
+            id="phPaper"
+            class="tool paper"
+            draggable="false"
+            title="pH paper"
+          >
+            <div class="paper-strip" id="paperStrip"></div>
+            <div class="paper-tab">pH Paper</div>
+          </div>
+        </div>
+
+        <!-- pH scale -->
+        <div class="ph-scale">
+          <div class="scale-gradient"></div>
+          <div class="scale-axis">
+            <span>0</span><span>2</span><span>4</span><span>6</span>
+            <span>8</span><span>10</span><span>12</span><span>14</span>
+          </div>
+          <div id="phMarker" class="marker" style="left: 50%"></div>
+        </div>
+
+        <!-- ions bars (optional) -->
+        <div class="ions">
+          <div class="ionbar">
+            <div class="label">H₃O⁺</div>
+            <div class="bar"><div id="hBar"></div></div>
+          </div>
+          <div class="ionbar">
+            <div class="label">OH⁻</div>
+            <div class="bar"><div id="ohBar"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: tips -->
+      <aside class="panel right">
+        <h2>How to use</h2>
+        <ul>
+          <li>Pick a liquid — beaker resets to 0.50 L of it.</li>
+          <li>Add more of that liquid or dilute with water.</li>
+          <li>
+            Drag the <b>probe</b> or <b>pH paper</b> into the beaker to measure.
+          </li>
+        </ul>
+        <p class="tiny">
+          Notes: Everyday liquid pH values are typical classroom approximations
+          reflecting literature averages; dilution uses a strong-acid/base model
+          with water self-ionization (K<sub>w</sub> = 1×10⁻¹⁴ at 25 °C).
+        </p>
+      </aside>
+    </main>
+
+    <footer class="app-footer">Built by AI Content R&D || &copy;PW</footer>
+
+    <script src="js/index.js"></script>
   </body>
 </html>
