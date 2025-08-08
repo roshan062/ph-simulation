@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pH Scale Simulation</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>pH Scale Simulation</h1>
+      </header>
+
+      <div class="simulation-container">
+        <!-- Liquid Selection -->
+        <section class="substance-selection">
+          <label for="substance">Select Substance:</label>
+          <select id="substance" name="substance">
+            <option value="water">Water</option>
+            <option value="vinegar">Vinegar</option>
+            <option value="lemon-juice">Lemon Juice</option>
+            <option value="soap">Soap</option>
+          </select>
+        </section>
+
+        <!-- pH Scale -->
+        <section class="ph-meter">
+          <div id="ph-scale">
+            <!-- Numbers for the pH Scale -->
+            <div class="ph-numbers">
+              <span>0</span>
+              <span>2</span>
+              <span>4</span>
+              <span>6</span>
+              <span>8</span>
+              <span>10</span>
+              <span>12</span>
+              <span>14</span>
+            </div>
+            <!-- pH level Indicator -->
+            <div id="ph-level-indicator"></div>
+            <div id="ph-level">pH: 7</div>
+          </div>
+        </section>
+
+        <!-- Ion Information -->
+        <section class="ion-info">
+          <div id="ions">Ion Information: Equal amounts of H⁺ and OH⁻</div>
+        </section>
+      </div>
+    </div>
+
+    <script src="/js/index.js"></script>
+  </body>
+</html>
