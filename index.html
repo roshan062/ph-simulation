@@ -2,11 +2,53 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>pH Scale — Interactive Simulation</title>
+    <title>pH Scale: Interactive Simulation</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
+    <!-- Fullscreen exam-style start overlay -->
+    <div
+      id="startOverlay"
+      style="
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.85);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        color: #e5e7eb;
+        text-align: center;
+        padding: 24px;
+      "
+    >
+      <div style="max-width: 720px">
+        <h1 style="margin: 0 0 12px; font-size: 28px">
+          pH Scale: — Simulation Mode
+        </h1>
+        <p style="color: #9ca3af; margin: 0 0 18px">
+          Click the button below to enter fullscreen. Press <b>Esc</b> anytime
+          to exit.
+        </p>
+        <button
+          id="startBtn"
+          style="
+            appearance: none;
+            border: 1px solid #374151;
+            background: #1f2937;
+            color: #e5e7eb;
+            padding: 12px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+          "
+        >
+          Start Simulation (Fullscreen)
+        </button>
+      </div>
+    </div>
+
     <header class="app-header">
       <h1>pH Scale: Simulation</h1>
       <div class="status">
@@ -30,12 +72,10 @@
     </header>
 
     <main class="layout">
-      <!-- Left: liquid selector & actions -->
+      <!-- Left panel: selection + controls -->
       <aside class="panel left">
         <h2>Everyday Liquids</h2>
-        <select id="liquidSelect" class="wide">
-          <!-- populated by JS -->
-        </select>
+        <select id="liquidSelect" class="wide"></select>
         <div class="hint">
           Switching liquid resets beaker to 0.50 L of that liquid.
         </div>
@@ -60,19 +100,16 @@
         </div>
       </aside>
 
-      <!-- Center: beaker stage -->
+      <!-- Center: stage -->
       <section class="stage">
         <div id="beaker" class="beaker">
-          <!-- SVG beaker outline -->
+          <!-- Beaker SVG -->
           <svg viewBox="0 0 300 380" class="beaker-svg" aria-hidden="true">
-            <!-- glass -->
             <path
               d="M50,20 h200 a10,10 0 0 1 10,10 v20 a20,20 0 0 1 -5,13 l-25,30 v220 a30,30 0 0 1 -30,30 h-100 a30,30 0 0 1 -30,-30 v-220 l-25,-30 a20,20 0 0 1 -5,-13 v-20 a10,10 0 0 1 10,-10 z"
               class="glass"
             />
-            <!-- ticks -->
             <g class="ticks">
-              <!-- JS positions tick labels; here just lines -->
               <line x1="240" y1="320" x2="260" y2="320" />
               <line x1="240" y1="280" x2="260" y2="280" />
               <line x1="240" y1="240" x2="260" y2="240" />
@@ -83,12 +120,19 @@
             </g>
           </svg>
 
-          <!-- liquid fill (DOM box we resize) -->
+          <!-- Faucet + stream (animated during water add) -->
+          <!-- <div id="faucet" class="faucet" aria-hidden="true">
+            <div class="spout"></div>
+            <div class="knob"></div>
+            <div id="waterStream" class="stream"></div>
+          </div> -->
+
+          <!-- Liquid fill container (height changes) -->
           <div id="liquidFill" class="liquid">
             <div id="liquidColor"></div>
           </div>
 
-          <!-- draggable tools -->
+          <!-- Draggable tools -->
           <div id="probe" class="tool probe" draggable="false">
             <div class="probe-head"></div>
             <div class="probe-stem"></div>
@@ -119,7 +163,7 @@
           <div id="phMarker" class="marker" style="left: 50%"></div>
         </div>
 
-        <!-- ions bars (optional) -->
+        <!-- ion bars -->
         <div class="ions">
           <div class="ionbar">
             <div class="label">H₃O⁺</div>
@@ -132,7 +176,7 @@
         </div>
       </section>
 
-      <!-- Right: tips -->
+      <!-- Right panel: help + extras -->
       <aside class="panel right">
         <h2>How to use</h2>
         <ul>
@@ -143,15 +187,83 @@
           </li>
         </ul>
         <p class="tiny">
-          Notes: Everyday liquid pH values are typical classroom approximations
-          reflecting literature averages; dilution uses a strong-acid/base model
-          with water self-ionization (K<sub>w</sub> = 1×10⁻¹⁴ at 25 °C).
+          Notes: Everyday liquid pH values are typical classroom approximations.
+          Dilution uses a strong-acid/base model with water self-ionization
+          (K<sub>w</sub> = 1×10⁻¹⁴ at 25 °C).
         </p>
+
+        <hr class="sep" />
+        <h3>Extras</h3>
+        <div class="group">
+          <button id="playGameBtn">Play: Rank the Liquids</button>
+        </div>
+        <div class="group">
+          <button id="recStartBtn">Start Recording</button>
+          <button id="recStopBtn" disabled>Stop</button>
+          <button id="recPlayBtn" disabled>Replay</button>
+          <button id="recClearBtn" disabled>Clear</button>
+        </div>
+        <p class="tiny">Recordings are saved in your browser only.</p>
       </aside>
     </main>
 
-    <footer class="app-footer">Built by AI Content R&D || &copy;PW</footer>
+    <footer class="app-footer">Built By AI Content R&D || &copy;PW</footer>
 
+    <!-- Mini-game modal -->
+    <div
+      id="rankModal"
+      class="modal hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rankTitle"
+    >
+      <div class="modal-card">
+        <h2 id="rankTitle">Rank the liquids (strong acid → strong base)</h2>
+        <p class="tiny">Drag to reorder. When done, click “Check”.</p>
+        <ul id="rankList" class="rank-list" aria-describedby="rankHelp"></ul>
+        <div id="rankHelp" class="tiny">
+          Tip: lower pH = stronger acid; higher pH = stronger base.
+        </div>
+        <div class="group end">
+          <button id="rankShuffleBtn">Shuffle</button>
+          <button id="rankCheckBtn">Check</button>
+          <button id="rankCloseBtn">Close</button>
+        </div>
+        <div id="rankResult" class="result tiny"></div>
+      </div>
+    </div>
+
+    <!-- App JS -->
     <script src="js/index.js"></script>
+
+    <!-- Minimal inline script to enter fullscreen on user click -->
+    <script>
+      (function () {
+        const overlay = document.getElementById("startOverlay");
+        const btn = document.getElementById("startBtn");
+
+        function requestFS() {
+          const docEl = document.documentElement;
+          const req =
+            docEl.requestFullscreen ||
+            docEl.webkitRequestFullscreen ||
+            docEl.mozRequestFullScreen ||
+            docEl.msRequestFullscreen;
+          if (req) req.call(docEl);
+        }
+
+        btn.addEventListener("click", () => {
+          requestFS();
+          overlay.style.display = "none";
+        });
+
+        // If user exits fullscreen, you can optionally show a subtle tip or re-open overlay.
+        document.addEventListener("fullscreenchange", () => {
+          if (!document.fullscreenElement) {
+            // Optional: overlay.style.display = 'flex';
+          }
+        });
+      })();
+    </script>
   </body>
 </html>
